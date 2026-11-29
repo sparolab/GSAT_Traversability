@@ -89,7 +89,8 @@ class PillarEncoder(nn.Module):
         z_3std_expanded = 3 * z_std_expanded
 
         # 7 features: x, y offsets to the pillar center, z, offsets to the point center (3), 3 * z std
-        features = torch.cat([pillars[:, :, :3], offset_pt_center, z_3std_expanded], dim=-1)
+        features = torch.cat([pillars[:, :, :3], offset_pt_center, z_3std_expanded]
+                             + ([pillars[:, :, 3:4]] if getattr(self, 'point_feature', False) else []), dim=-1)
 
         features[:, :, 0:1] = x_offset_pi_center
         features[:, :, 1:2] = y_offset_pi_center
@@ -190,7 +191,8 @@ class geo_feature(nn.Module):
                 voxel_size=[0.15, 0.15, 4],
                 point_cloud_range=[-12, -12, -2, 12, 12, 2],
                  max_num_points=32,
-                 max_voxels=(16000, 40000)):
+                 max_voxels=(16000, 40000),
+                 point_feature=False):
 
         super().__init__()
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -201,8 +203,9 @@ class geo_feature(nn.Module):
 
         self.pillar_encoder = PillarEncoder(voxel_size=voxel_size, 
                                             point_cloud_range=point_cloud_range, 
-                                            in_channel=7,
+                                            in_channel=8 if point_feature else 7,
                                             out_channel=16)
+        self.pillar_encoder.point_feature = point_feature   # also feed the points' 4th channel (e.g. ground slope)
 
         self.backbone = Backbone(in_channel=16, 
                                  out_channels=[16], 

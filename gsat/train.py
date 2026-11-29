@@ -47,6 +47,7 @@ def main(args):
     geo_feautre = geo_feature(
         voxel_size=args.voxel_size,
         point_cloud_range=args.point_range,
+        point_feature=getattr(args, 'point_feature', False),
     ).to(device)
 
     for p in geo_feautre.parameters():
@@ -256,6 +257,7 @@ if __name__ == '__main__':
     args.max_num_points = cfg.get("max_num_points")
     args.radius_momentum = cfg.get("radius_momentum", 0.5)   # epsilon in Eq. 9
     args.seed = cfg.get("seed", 42)
+    args.point_feature = cfg.get("point_feature", False)   # 4th point channel as an 8th pillar feature
 
     print(args.dataset_dir)
     print(args.saved_path)
